@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Out</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body{font-family:Arial;background:#f4f7fb;padding:16px}
+.app{max-width:900px;margin:auto}
+.cardx{background:#fff;padding:16px;border-radius:16px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:768px){.grid{grid-template-columns:1fr}}
+.bottom{position:sticky;bottom:0;background:#fff;padding:10px;display:flex;gap:10px}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<h3>📦 Stock Out</h3>
+
+<div class="cardx">
+
+<label>Sticker</label>
+
+<div class="input-group mb-2">
+  <input class="form-control" id="sticker">
+  <button class="btn btn-primary" onclick="openScanner()">📷</button>
+</div>
+
+<div class="grid">
+  <input class="form-control" id="code" placeholder="Code" readonly>
+  <input class="form-control" id="group" placeholder="Group" readonly>
+</div>
+
+<div class="grid">
+  <input class="form-control" id="type" placeholder="Type" readonly>
+  <input class="form-control" id="lotNo" placeholder="Lot" readonly>
+</div>
+
+<input class="form-control mb-2" id="product" readonly>
+
+<div class="grid">
+  <input class="form-control" id="price" placeholder="Price" readonly>
+  <input class="form-control" id="expired" placeholder="Expired" readonly>
+</div>
+
+</div>
+
+<div class="cardx">
+<h5>รายการ</h5>
+<div id="list"></div>
+</div>
+
+<div class="cardx">
+<input class="form-control mb-2" id="recordBy" placeholder="Record By">
+<input class="form-control mb-2" id="department" placeholder="Department">
+<input class="form-control mb-2" id="note" placeholder="Note">
+</div>
+
+<div class="bottom">
+<button class="btn btn-secondary w-50" onclick="clearAll()">ล้าง</button>
+<button class="btn btn-primary w-50" onclick="save()">บันทึก</button>
+</div>
+
+</div>
+
+<script>
+
+let items=[];
+
+/* OPEN SCANNER */
+function openScanner(){
+  window.location.href = "scanner.html";
+}
+
+/* ON LOAD → รับค่าจาก scanner */
+window.onload = function () {
+
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("code");
+
+  if (code) {
+    document.getElementById("sticker").value = code;
+    autoFill(true); // 🔥 auto add ทันที
+  }
+
+};
+
+/* AUTO FILL + AUTO ADD */
+function autoFill(autoAdd=false){
+
+  const sticker = document.getElementById("sticker").value;
+
+  google.script.run.withSuccessHandler(res=>{
+
+    if(!res) return alert("ไม่พบข้อมูล");
+
+    code.value = res.code || "";
+    group.value = res.group || "";
+    type.value = res.type || "";
+    product.value = res.product || "";
+    lotNo.value = res.lotNo || "";
+    price.value = res.price || 0;
+    expired.value = res.expired || "";
+
+    // 🔥 AUTO ADD LIST
+    if(autoAdd){
+      addItem();
+    }
+
+  }).getStickerData(sticker);
+}
+
+/* ADD ITEM */
+function addItem(){
+
+  if(!sticker.value) return;
+
+  // กันซ้ำติดกัน
+  const last = items[items.length - 1];
+  if(last && last.sticker === sticker.value){
+    return;
+  }
+
+  items.push({
+    sticker:sticker.value,
+    code:code.value,
+    group:group.value,
+    type:type.value,
+    product:product.value,
+    lotNo:lotNo.value,
+    price:Number(price.value||0)
+  });
+
+  render();
+  clearForm();
+
+  // เคลียร์พร้อมสแกนต่อ
+  document.getElementById("sticker").value = "";
+}
+
+/* RENDER LIST */
+function render(){
+
+  list.innerHTML = items.map((x,i)=>
+    `<div class="border p-2 mb-2 d-flex justify-content-between">
+      <div>${x.sticker}<br>${x.product}</div>
+      <button class="btn btn-danger btn-sm" onclick="del(${i})">X</button>
+    </div>`
+  ).join("");
+}
+
+/* DELETE */
+function del(i){
+  items.splice(i,1);
+  render();
+}
+
+/* CLEAR FORM */
+function clearForm(){
+  ["sticker","code","group","type","product","lotNo","price","expired"]
+  .forEach(id=>document.getElementById(id).value="");
+}
+
+/* CLEAR ALL */
+function clearAll(){
+  items=[];
+  render();
+}
+
+/* SAVE */
+function save(){
+
+  google.script.run.withSuccessHandler(()=>{
+    alert("บันทึกสำเร็จ");
+    items=[];
+    render();
+  }).saveStockOut({
+    recordBy:recordBy.value,
+    department:department.value,
+    note:note.value
+  },items);
+
+}
+
+</script>
+
+</body>
+</html>

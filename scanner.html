@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scanner</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+body{margin:0;background:black}
+#reader{width:100vw;height:100vh}
+#status{position:fixed;top:10px;left:10px;color:#fff;background:#0008;padding:8px}
+</style>
+</head>
+
+<body>
+
+<div id="status">Starting...</div>
+<div id="reader"></div>
+
+<script>
+
+let qr;
+
+async function start(){
+
+  qr = new Html5Qrcode("reader");
+
+  const cams = await Html5Qrcode.getCameras();
+
+  let cam = cams[0].id;
+
+  const back = cams.find(c =>
+    (c.label||"").toLowerCase().includes("back") ||
+    (c.label||"").toLowerCase().includes("rear")
+  );
+
+  if(back) cam = back.id;
+
+  document.getElementById("status").innerText = "Scanning...";
+
+  await qr.start(
+    cam,
+    { fps:10, qrbox:250 },
+    async (text)=>{
+
+      await qr.stop();
+
+      // 🔥 ส่งกลับ StockOut
+      window.location.href =
+        "StockOut.html?code=" + encodeURIComponent(text);
+
+    }
+  );
+
+}
+
+start();
+
+</script>
+
+</body>
+</html>
